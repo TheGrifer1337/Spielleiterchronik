@@ -45,6 +45,22 @@ function renderGm(){
   }
   filter.onchange=drawEntries;drawEntries();
 
+  const roller=card(root,'Freie Würfelprobe');
+  const rollform=fields(roller);
+  let formula='1W20';
+  field(rollform,'Würfelformel',formula,'text',v=>formula=v,{maxLength:24,placeholder:'2W6+3'});
+  const result=text('p',undefined,'note');
+  roller.append(button('Würfeln',()=>{
+    const m=/^(\d{1,2})[wWdD](4|6|8|10|12|20|100)\s*([+-]\s*\d{1,3})?$/.exec(formula.trim());
+    if(!m||Number(m[1])<1||Number(m[1])>40){result.textContent='Gib eine Formel wie 2W6+3 ein (1 bis 40 Würfel).';return;}
+    const rolls=Array.from({length:Number(m[1])},()=>freierWurf(Number(m[2])));
+    const mod=m[3]?Number(m[3].replaceAll(' ','')):0;
+    const total=rolls.reduce((a,b)=>a+b,mod);
+    const detail=rolls.join(', ')+(mod?' · Modifikator '+signed(mod):'')+' = '+total;
+    result.textContent=detail;
+    c.rolls.unshift({actor:'Spielleitung',skill:formula,detail,date:new Date().toISOString()});c.rolls=c.rolls.slice(0,150);
+    saveSoon();
+  },'primary'),result);
   const combat=card(root,'Initiative und Begegnungen');
   const bar=text('div',undefined,'bar');combat.append(bar);
   bar.append(button('＋ Begegnung',()=>{
@@ -77,6 +93,16 @@ function renderGm(){
     b.turn=reihenfolge[(n+1)%reihenfolge.length].id;saveSoon();renderGm();
   });
   next.disabled=!teil.length;
+  const alle=button('Initiative auswürfeln',()=>{
+    for(const f of b.figuren){
+      const a=kaempfer.find(x=>x.id===f.ref);
+      const mod=a&&c.system==='dnd'?dndDaten(a).initiative??dndAttribut(a.attrs[1]):0;
+      f.ini=freierWurf(20)+mod;
+    }
+    saveSoon();renderGm();
+  });
+  alle.disabled=!teil.length||!['dnd','pf','frei'].includes(c.system);
+  combat.append(alle);
   combat.append(next,button('Runden zurücksetzen',()=>{b.runde=1;b.turn=null;saveSoon();renderGm();}));
   for(const x of teil){
     const row=fields(combat);row.classList.add('combat-row');
@@ -102,3 +128,10 @@ function publicMap() {
     })};
 }
 function sendPlayer(){if(playerMode==='map'&&state&&campaign())chronik.playerData(publicMap()).catch(()=>{});}
+
+function freierWurf(seiten){
+  const buffer=new Uint32Array(1);
+  const limit=4294967296-(4294967296%seiten);
+  do{crypto.getRandomValues(buffer);}while(buffer[0]>=limit);
+  return buffer[0]%seiten+1;
+}

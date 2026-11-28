@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'"><title>Rollenspiel by Maximilian</title><link rel="stylesheet" href="style.css"><script defer src="regeln.js"></script><script defer src="wuerfel.js"></script><script defer src="pdfplatz.js"></script><script defer src="dndbogen.js"></script><script defer src="spielleitung.js"></script><script defer src="app.js"></script></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'"><title>Rollenspiel by Maximilian</title><link rel="stylesheet" href="style.css"><script defer src="regeln.js"></script><script defer src="wuerfel.js"></script><script defer src="pdfplatz.js"></script><script defer src="dndbogen.js"></script><script defer src="spielleitung.js"></script><script defer src="charakter-assistent.js"></script><script defer src="app.js"></script></head>
 <body>
 <header><strong>✦ &nbsp; Rollenspiel by Maximilian</strong><span id="system" class="badge"></span><span id="status" role="status"></span><span id="version" class="badge"></span></header>
 <div class="desk">
@@ -11,7 +11,10 @@
 <section id="leitung" hidden></section><section id="karte"></section><section id="bogen" hidden></section><section id="log" hidden></section>
 </main>
 </div>
-<dialog id="dialog"><form id="dialogform"><h2 id="dialogtitel"></h2><div id="dialogfelder"></div><div class="row"><button type="button" id="abbrechen">Abbrechen</button><button class="primary">Speichern</button></div></form></dialog>
+<dialog id="charakter-assistent"><form id="assistent-form">
+<p id="assistent-schritte" class="muted"></p><h2 id="assistent-titel"></h2><div id="assistent-inhalt"></div><p id="assistent-fehler" role="alert"></p>
+<div class="row"><button type="button" id="assistent-abbrechen">Abbrechen</button><button type="button" id="assistent-zurueck">Zurück</button><button class="primary" id="assistent-weiter">Weiter</button></div>
+</form></dialog><dialog id="dialog"><form id="dialogform"><h2 id="dialogtitel"></h2><div id="dialogfelder"></div><div class="row"><button type="button" id="abbrechen">Abbrechen</button><button class="primary">Speichern</button></div></form></dialog>
 <dialog id="wurf"><div class="dicepanel"><h2 id="wurftitel"></h2><canvas id="dice" width="600" height="300" aria-label="Animierte dreidimensionale Würfel"></canvas><p id="ergebnis" role="status"></p><button id="wurfzu">Schließen</button></div></dialog>
 <article id="export"></article>
 </body></html>

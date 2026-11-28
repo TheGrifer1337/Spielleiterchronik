@@ -12,3 +12,8 @@ main{padding:19px clamp(15px,3vw,44px) 30px;min-width:0;background:radial-gradie
 .active-turn{border-color:var(--accent)}#leitung details{border:1px solid var(--edge);border-radius:8px;padding:8px;margin-top:8px}#leitung summary{cursor:pointer}#leitung textarea{min-height:125px}
 .player-handout{white-space:pre-wrap;max-width:850px;font:1.2rem/1.7 Georgia,serif}.map-fog{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;z-index:2}
 .gm-fog{opacity:.56;z-index:0}.token-hidden{opacity:.4}.player-token{display:grid;place-items:center}
+#charakter-assistent{width:min(800px,94vw)}
+#assistent-schritte{font-size:.82rem;line-height:1.5;margin-bottom:8px}
+#assistent-inhalt>p,#assistent-inhalt>h3,#assistent-inhalt>.fields{margin:9px 0}
+#assistent-fehler:not(:empty){margin:12px 0;color:#ffb2a2}
+label.wizard-check{display:flex;align-items:center;justify-content:flex-start;gap:9px;border:1px solid var(--edge);padding:6px 8px;border-radius:7px}

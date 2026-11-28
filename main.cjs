@@ -174,7 +174,7 @@ function autoUpdates(){
 }
 
 app.whenReady().then(()=>{
-  const local=new Set(['index.html','style.css','app.js','regeln.js','wuerfel.js','pdfplatz.js','dndbogen.js','spielleitung.js','spieler.html','spieler.js']);
+  const local=new Set(['index.html','style.css','app.js','regeln.js','wuerfel.js','pdfplatz.js','dndbogen.js','charakter-assistent.js','spielleitung.js','spieler.html','spieler.js']);
   protocol.handle('chronik',request=>{
     const url=new URL(request.url);
     if(url.hostname!=='app'||request.method!=='GET')return new Response(null,{status:404});

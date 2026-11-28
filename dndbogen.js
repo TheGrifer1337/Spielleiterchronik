@@ -63,6 +63,11 @@ function dndPlacements(a, skill) {
   prose(1,413,619,164,10,a.background);
   prose(1,413,423,164,3,f.sprache);
   prose(1,413,350,164,14,f.ausruestung||a.notizen);
+  [...(f.zauber||[])].sort((a,b)=>a.grad-b.grad).slice(0,29).forEach(({grad,name},i)=>{
+    const y=585.5-i*19.45;
+    put(27,y,grad===0?'0':grad,{page:1,center:true,width:16,size:8.5});
+    put(44,y,name,{page:1,width:106,size:8.5});
+  });
   if(f.zauberattr!==''){
     const i=Number(f.zauberattr);
     put(25,746,attribute[i],{page:1,width:116});

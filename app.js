@@ -107,11 +107,17 @@ $('figur').onclick=()=>{
   const c=campaign(),s=system();
   const a={id:uid(),name:'',spieler:'',email:'',nsc:false,farbe:'#d4ad76',level:s.kind==='coc'?25:1,hp:0,hpmax:0,ac:0,
     klass:'',secondary:'',background:'',notizen:'',attrs:s.attrs.map(()=>s.kind==='coc'?50:s.kind==='pf'?0:10),skills:{},custom:[]};
+  function finish(){
+    c.actors.push(a);c.actor=a.id;tab='bogen';saveSoon();render();
+  }
   dialog('Figur erstellen',f=>{
-    field(f,'Name','','text',v=>a.name=v,{required:true,maxLength:80});
-    field(f,'Typ','sc',[['sc','Spielerfigur'],['nsc','Nichtspielerfigur']],v=>a.nsc=v==='nsc');
+    const nameInput=field(f,'Name','','text',v=>a.name=v,{required:true,maxLength:80});
+    function updateName(){nameInput.parentElement.hidden=s===systeme.dnd&&!a.nsc;nameInput.disabled=nameInput.parentElement.hidden;}
+    field(f,'Typ','sc',[['sc','Spielerfigur'],['nsc','Nichtspielerfigur']],v=>{a.nsc=v==='nsc';updateName();});
+    updateName();
   },()=>{
-    a.name=a.name.trim()||'Neue Figur';c.actors.push(a);c.actor=a.id;tab='bogen';saveSoon();render();
+    if(s===systeme.dnd&&!a.nsc){queueMicrotask(()=>startDndAssistent(a,c,finish));return;}
+    a.name=a.name.trim()||'Neue Figur';finish();
   });
 };
 
@@ -140,6 +146,10 @@ function renderMap(){
   const bar=text('div',undefined,'bar');root.append(bar);
   bar.append(button('＋ Karte',addMap,'primary'));
   if(!m){empty(root,'Lege eine Karte an und füge ein Kartenbild oder Figuren hinzu.');return;}
+  const zoom=field(bar,'Zoom (%)',m.zoom||100,'number',(v,e)=>{
+    if(e.validity.valid){m.zoom=v;skaliere();saveSoon();}
+  },{min:50,max:250,step:25,required:true});
+  zoom.title='Zoomen und innerhalb der Karte scrollen';
   m.nebelfelder??=[];
   let nebelmodus='move';
   bar.append(button('Spielerfenster',safe(async()=>{playerMode='map';await chronik.playerOpen();await chronik.playerData(publicMap());})));
@@ -167,6 +177,8 @@ function renderMap(){
   }
   const wrap=text('div',undefined,'board-wrap'),area=text('div',undefined,'board');
   area.style.setProperty('--ratio',String(m.ratio));
+  function skaliere(){area.style.width=(m.zoom||100)+'%';area.style.maxWidth='none';}
+  skaliere();
   if(m.image){const img=text('img');img.src=m.image;img.alt='';area.append(img);}
   const raster=text('div',undefined,'grid');
   const fog=text('canvas',undefined,'map-fog gm-fog');
@@ -286,6 +298,17 @@ function renderSheet(){
         type==='number'?{min:key==='initiative'?-20:0,max:1000000,step:1}:{maxLength:type==='textarea'?5000:150});
     }
     field(dat,'Attribut zum Zauberwirken',d.zauberattr,[['','Keins'],...attribute.map((n,i)=>[String(i),n])],v=>{d.zauberattr=v;saveSoon();direkt();});
+    const spellCard=card(root);
+    const spellDetail=text('details');
+    spellDetail.append(text('summary','Zauber im Originalbogen'));
+    spellCard.append(spellDetail);
+    const spells=fields(spellDetail);
+    for(const i of [0,1,2,3,4,5,6,7,8,9]){
+      field(spells,i===0?'Zaubertricks':'Zauber · Grad '+i,(d.zauber||[]).filter(z=>z.grad===i).map(z=>z.name).join('\n'),'textarea',v=>{
+        d.zauber=[...(d.zauber||[]).filter(z=>z.grad!==i),...v.split('\n').map(n=>n.trim()).filter(Boolean).slice(0,28).map(name=>({grad:i,name}))];
+        saveSoon();direkt();
+      },{maxLength:1800,placeholder:'Ein Zauber pro Zeile'});
+    }
     const saves=fields(card(root,'Geübte Rettungswürfe'));
     attribute.forEach((label,i)=>field(saves,label,d.retter[i],'checkbox',v=>{d.retter[i]=v;saveSoon();direkt();}));
   }

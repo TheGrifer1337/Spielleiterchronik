@@ -40,3 +40,9 @@ Releases verwenden SemVer: 1.1.0 bis 1.9.0, danach 2.0.0. Die App zeigt bei Patc
 - In D&D-Kampagnen setzt der PDF-Export die Figurendaten im offiziellen Bogen ein. Der reguläre Export verwendet das deutsche Original. Über den Vorlagenbereich lässt sich auch die englische 2024-Vorlage öffnen und exportieren. Setze Übung und Expertise in den Fertigkeiten sowie Übung in den Rettungswürfen. Die App nutzt für den Bogen und die Proben dieselben Fertigkeitswerte.
 - Im Sitzungsbuch stehen Sitzungen, Quests, Orte, NSC-Einträge und Handouts. Für Begegnungen kannst du mehrere Instanzen einer Figur hinzufügen und Initiative, Trefferpunkte, Zustände und Runden verfolgen.
 - Im Kartenbereich lässt sich eine separate Spieleransicht öffnen. Nutze die Nebelwerkzeuge zum Verdecken und Aufdecken und den Rechtsklick zum Verbergen einzelner Figuren. Das Spielerfenster kann auf einen zweiten Bildschirm gezogen oder über Bildschirmfreigabe geteilt werden.
+
+## Spielzentrale in 1.3
+
+Neue D&D-Spielerfiguren starten im geführten Charakterassistenten mit Stufe 1 und den Grundregeln von 2024. Enthalten sind die Klassenpakete für Kämpfer, Schurke, Kleriker und Magier, ein eigener Klasseneintrag und die vier SRD-Hintergründe. Attributsverteilung, Klassenfertigkeiten und Expertise werden bei der Eingabe geprüft. Speziesmerkmale, weitere Ausrüstung, höhere Stufen und weitere Zauber lassen sich nach dem Erstellen von Hand pflegen. Die App übernimmt die ausgewählten Zauber als Zeilen auf Seite zwei des Originalbogens.
+
+Im Spielleiterbereich gibt es einen freien Würfelroller (z. B. `2W6+3`), Gruppeninitiative für die unterstützten W20-Systeme und einen Kartenzoom von 50 bis 250 Prozent. Die lokale Spieleransicht kann auf dem Zweitmonitor angezeigt oder in einem Videoanruf geteilt werden. Die Lizenzhinweise zum Regelmaterial stehen in [SRD-LIZENZ.md](SRD-LIZENZ.md).

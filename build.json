@@ -16,7 +16,9 @@
     "spielleitung.js",
     "spieler.html",
     "spieler.js",
-    "spieler-vorlage.cjs"
+    "spieler-vorlage.cjs",
+    "charakter-assistent.js",
+    "SRD-LIZENZ.md"
   ],
   "win": {
     "target": [
