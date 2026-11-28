@@ -45,7 +45,101 @@ function dialog(title,draw,action){
 $('abbrechen').onclick=()=>$('dialog').close();
 $('dialogform').onsubmit=e=>{e.preventDefault();formAction();$('dialog').close();};
 
+let kontext;
+function menueSchliessen(fokus=false){
+  if(!kontext)return;
+  const {element,ausloeser}=kontext;
+  kontext=null;
+  ausloeser.setAttribute('aria-expanded','false');
+  element.remove();
+  if(fokus&&ausloeser.isConnected)ausloeser.focus();
+}
+
+function rechtsklick(ausloeser,aktionen){
+  ausloeser.setAttribute('aria-haspopup','menu');
+  ausloeser.setAttribute('aria-expanded','false');
+  function oeffnen(x,y){
+    menueSchliessen();
+    const menu=text('div',undefined,'kontextmenue');
+    menu.setAttribute('role','menu');
+    menu.setAttribute('aria-label','Aktionen für '+(ausloeser.title||ausloeser.textContent));
+    kontext={element:menu,ausloeser};
+    ausloeser.setAttribute('aria-expanded','true');
+    for(const [name,run,klasse] of aktionen){
+      const item=button(name,()=>{menueSchliessen(true);run();},klasse);
+      item.setAttribute('role','menuitem');
+      menu.append(item);
+    }
+    document.body.append(menu);
+    menu.style.left=Math.max(4,Math.min(x,innerWidth-menu.offsetWidth-4))+'px';
+    menu.style.top=Math.max(4,Math.min(y,innerHeight-menu.offsetHeight-4))+'px';
+    menu.firstElementChild.focus();
+    menu.onkeydown=e=>{
+      const items=[...menu.children];
+      const i=items.indexOf(document.activeElement);
+      const target={ArrowDown:(i+1)%items.length,ArrowUp:(i+items.length-1)%items.length,Home:0,End:items.length-1}[e.key];
+      if(target!==undefined){e.preventDefault();items[target].focus();}
+      if(e.key==='Escape'){e.preventDefault();menueSchliessen(true);}
+      if(e.key==='Tab')menueSchliessen(true);
+    };
+  }
+  ausloeser.oncontextmenu=e=>{
+    e.preventDefault();e.stopPropagation();
+    oeffnen(e.clientX,e.clientY);
+  };
+  ausloeser.addEventListener('keydown',e=>{
+    if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){
+      e.preventDefault();
+      const r=ausloeser.getBoundingClientRect();
+      oeffnen(r.left,r.bottom);
+    }
+  });
+}
+document.addEventListener('pointerdown',e=>{if(kontext&&!kontext.element.contains(e.target))menueSchliessen();});
+window.addEventListener('blur',()=>menueSchliessen());
+window.addEventListener('resize',()=>menueSchliessen());
+
+function umbenennen(titel,alt,setzen){
+  let name=alt;
+  dialog(titel,f=>field(f,'Neuer Name',alt,'text',(v,input)=>{
+    name=v.trim();input.setCustomValidity(name?'':'Gib einen Namen ein.');
+  },{required:true,maxLength:80}),()=>{if(name)setzen(name);});
+}
+
+function figurUmbenennen(c,a){
+  umbenennen('Figur umbenennen',a.name,name=>{
+    const alt=a.name;
+    a.name=name;
+    for(const begegnung of c.gm?.begegnungen||[]){
+      for(const figur of begegnung.figuren)if(figur.ref===a.id&&figur.name===alt)figur.name=name;
+    }
+    saveSoon();render();
+  });
+}
+
+function figurEntfernen(c,a){
+  if(!confirm('„'+a.name+'“ samt Charakterbogen aus der Kampagne entfernen? Die Figur wird auch von allen Karten und aus Begegnungen entfernt. Würfelprotokolle bleiben erhalten.'))return;
+  const index=c.actors.indexOf(a);
+  c.actors=c.actors.filter(f=>f!==a);
+  if(c.actor===a.id)c.actor=(c.actors[index]||c.actors.at(-1))?.id??null;
+  for(const m of c.maps)m.tokens=m.tokens.filter(t=>t.a!==a.id);
+  for(const b of c.gm?.begegnungen||[]){
+    if(b.figuren.some(f=>f.ref===a.id&&f.id===b.turn))b.turn=null;
+    b.figuren=b.figuren.filter(f=>f.ref!==a.id);
+  }
+  saveSoon();render();
+}
+
+function karteEntfernen(c,m){
+  if(!confirm('Karte „'+m.name+'“ samt Kartenbild, Nebel und Spielsteinen entfernen? Die Charakterbögen bleiben erhalten.'))return;
+  const index=c.maps.indexOf(m);
+  c.maps=c.maps.filter(k=>k!==m);
+  if(c.map===m.id)c.map=(c.maps[index]||c.maps.at(-1))?.id??null;
+  saveSoon();renderMap();
+}
+
 function setTab(name){
+  menueSchliessen();
   tab=name;
   for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-current',String(b.dataset.tab===name));
   for(const id of ['leitung','karte','bogen','log'])$(id).hidden=id!==name;
@@ -80,6 +174,7 @@ function render(){
   for(const a of c.actors){
     const b=button((a.nsc?'◇ ':'◆ ')+a.name,()=>{c.actor=a.id;saveSoon();render();setTab('bogen');});
     b.setAttribute('aria-current',String(c.actor===a.id));
+    rechtsklick(b,[['Umbenennen',()=>figurUmbenennen(c,a)],['Entfernen',()=>figurEntfernen(c,a),'gefahr']]);
     $('besetzung').append(b);
   }
   setTab(tab);
@@ -142,9 +237,20 @@ async function loadMapImage(file,m){
 }
 function renderMap(){
   const root=$('karte'),c=campaign(),m=board();
+  menueSchliessen();
   root.replaceChildren();
+  const liste=text('div',undefined,'kartenliste');
+  liste.setAttribute('aria-label','Karten dieser Kampagne');
+  root.append(liste);
+  liste.append(button('＋ Karte',addMap,'primary'));
+  for(const k of c.maps){
+    const b=button(k.name,()=>{c.map=k.id;saveSoon();renderMap();});
+    b.setAttribute('aria-current',String(k===m));
+    rechtsklick(b,[['Umbenennen',()=>umbenennen('Karte umbenennen',k.name,name=>{k.name=name;saveSoon();renderMap();})],
+      ['Entfernen',()=>karteEntfernen(c,k),'gefahr']]);
+    liste.append(b);
+  }
   const bar=text('div',undefined,'bar');root.append(bar);
-  bar.append(button('＋ Karte',addMap,'primary'));
   if(!m){empty(root,'Lege eine Karte an und füge ein Kartenbild oder Figuren hinzu.');return;}
   const zoom=field(bar,'Zoom (%)',m.zoom||100,'number',(v,e)=>{
     if(e.validity.valid){m.zoom=v;skaliere();saveSoon();}
@@ -158,7 +264,6 @@ function renderMap(){
     m.nebelAktiv=true;m.nebelfelder=Array.from({length:m.cols*m.rows},(_,i)=>[i%m.cols,Math.floor(i/m.cols)]);position();saveSoon();
   }),button('Alles aufdecken',()=>{m.nebelAktiv=false;m.nebelfelder=[];position();saveSoon();}));
 
-  field(bar,'Karte',m.id,c.maps.map(v=>[v.id,v.name]),v=>{c.map=v;saveSoon();renderMap();});
   const image=text('input');image.type='file';image.accept='image/png,image/jpeg,image/webp';image.hidden=true;
   image.onchange=safe(()=>loadMapImage(image.files[0],m));bar.append(image,button('Kartenbild laden',()=>image.click()));
   field(bar,'Spalten',m.cols,'number',(v,input)=>{if(input.validity.valid){m.cols=v;saveSoon();position();}},{min:2,max:120,step:1,required:true});
@@ -198,7 +303,7 @@ function renderMap(){
   area.onpointerdown=e=>{if(nebelmodus!=='move'&&e.button===0){zuletzt='';area.setPointerCapture(e.pointerId);streichen(e);}};
   area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))streichen(e);};
 
-  root.append(text('p','Figur ziehen oder mit den Pfeiltasten bewegen. Entf entfernt die Figur. Rechtsklick blendet sie im Spielerfenster ein oder aus.','note'));
+  root.append(text('p','Figur ziehen oder mit den Pfeiltasten bewegen. Entf entfernt die Figur. Rechtsklick öffnet die Aktionen für den Spielstein.','note'));
   const figures=[];
   function position(){
     area.style.setProperty('--cols',m.cols);area.style.setProperty('--rows',m.rows);
@@ -224,12 +329,17 @@ function renderMap(){
       position();
     };
     token.onpointerup=token.onpointercancel=()=>saveSoon();
-    token.oncontextmenu=e=>{e.preventDefault();t.hidden=!t.hidden;token.classList.toggle('token-hidden',t.hidden);saveSoon();};
+    function vomSpielfeld(){
+      m.tokens=m.tokens.filter(v=>v!==t);saveSoon();renderMap();
+    }
+    rechtsklick(token,[['Umbenennen',()=>figurUmbenennen(c,a)],
+      [t.hidden?'Für Spieler einblenden':'Für Spieler ausblenden',()=>{t.hidden=!t.hidden;saveSoon();renderMap();}],
+      ['Von Karte entfernen',vomSpielfeld,'gefahr']]);
     token.classList.toggle('token-hidden',Boolean(t.hidden));
     token.onkeydown=e=>{
       const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
       if(d){e.preventDefault();t.x+=d[0];t.y+=d[1];position();saveSoon();}
-      if(e.key==='Delete'){m.tokens=m.tokens.filter(v=>v!==t);saveSoon();renderMap();}
+      if(e.key==='Delete'){e.preventDefault();vomSpielfeld();}
     };
     figures.push([t,token]);area.append(token);
   }

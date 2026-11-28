@@ -17,3 +17,8 @@ main{padding:19px clamp(15px,3vw,44px) 30px;min-width:0;background:radial-gradie
 #assistent-inhalt>p,#assistent-inhalt>h3,#assistent-inhalt>.fields{margin:9px 0}
 #assistent-fehler:not(:empty){margin:12px 0;color:#ffb2a2}
 label.wizard-check{display:flex;align-items:center;justify-content:flex-start;gap:9px;border:1px solid var(--edge);padding:6px 8px;border-radius:7px}
+.kartenliste{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.kontextmenue{position:fixed;z-index:30;display:grid;min-width:168px;max-width:calc(100vw - 8px);padding:4px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);box-shadow:0 5px 24px #0008}
+.kontextmenue button{border-color:transparent;background:transparent;text-align:left;white-space:normal}
+.kontextmenue button:is(:hover,:focus-visible){background:#362e43;border-color:var(--accent)}
+.kontextmenue .gefahr{color:#ffad9d}

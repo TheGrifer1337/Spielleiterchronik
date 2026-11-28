@@ -46,3 +46,7 @@ Releases verwenden SemVer: 1.1.0 bis 1.9.0, danach 2.0.0. Die App zeigt bei Patc
 Neue D&D-Spielerfiguren starten im geführten Charakterassistenten mit Stufe 1 und den Grundregeln von 2024. Enthalten sind die Klassenpakete für Kämpfer, Schurke, Kleriker und Magier, ein eigener Klasseneintrag und die vier SRD-Hintergründe. Attributsverteilung, Klassenfertigkeiten und Expertise werden bei der Eingabe geprüft. Speziesmerkmale, weitere Ausrüstung, höhere Stufen und weitere Zauber lassen sich nach dem Erstellen von Hand pflegen. Die App übernimmt die ausgewählten Zauber als Zeilen auf Seite zwei des Originalbogens.
 
 Im Spielleiterbereich gibt es einen freien Würfelroller (z. B. `2W6+3`), Gruppeninitiative für die unterstützten W20-Systeme und einen Kartenzoom von 50 bis 250 Prozent. Die lokale Spieleransicht kann auf dem Zweitmonitor angezeigt oder in einem Videoanruf geteilt werden. Die Lizenzhinweise zum Regelmaterial stehen in [SRD-LIZENZ.md](SRD-LIZENZ.md).
+
+## Rechtsklick-Menüs in 1.4
+
+Rechtsklick auf eine Figur in der Besetzung oder auf einen Kartennamen öffnet **Umbenennen** und **Entfernen**. Der Menüaufruf geht auch per Umschalt+F10. Wird eine Figur aus der Besetzung entfernt, werden ihre Spielsteine und Begegnungseinträge ebenfalls entfernt. Ein Rechtsklick direkt auf dem Spielstein bietet zusätzlich das Ein- und Ausblenden für Spieler und das Entfernen nur von dieser Karte.
