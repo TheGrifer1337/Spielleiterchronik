@@ -1,7 +1,7 @@
 'use strict';
 
 // Display imported pages locally. PDF forms with no embedded fields can be filled by placing text.
-async function statischesBlatt(root,base64,placements,changed){
+async function statischesBlatt(root,base64,placements,changed,automatic=()=>[]){
   const pdfjs=await import('chronik://app/pdf.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc='chronik://app/pdf.worker.mjs';
   const data=Uint8Array.from(atob(base64),x=>x.charCodeAt(0));
@@ -42,9 +42,10 @@ async function statischesBlatt(root,base64,placements,changed){
     try{await renderTask.promise;}catch(e){if(e.name==='RenderingCancelledException')return;throw e;}
     if(ticket!==generation)return;
     context.fillStyle='#12325d';
-    for(const p of placements.filter(x=>x.page===pageNo-1)){
+    for(const p of [...automatic(),...placements].filter(x=>x.page===pageNo-1)){
       const [x,y]=viewport.convertToViewportPoint(p.x,p.y);
-      context.font=(p.size*1.35)+'px Arial';context.fillText(p.text,x,y);
+      context.font=(p.size*1.35)+'px Arial';context.textAlign=p.center?'center':'left';
+      if(p.width)context.fillText(p.text,x,y,p.width*1.35);else context.fillText(p.text,x,y);
     }
     labels();
   }
@@ -57,5 +58,7 @@ async function statischesBlatt(root,base64,placements,changed){
     draw().catch(e=>help.textContent=e.message);
   };
   dropdown.title='PDF-Seite auswählen';
+  const redraw=()=>draw().catch(e=>help.textContent=e.message);
   await draw();
+  return redraw;
 }

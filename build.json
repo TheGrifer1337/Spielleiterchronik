@@ -11,7 +11,12 @@
     "main.cjs",
     "preload.cjs",
     "package.json",
-    "pdfplatz.js"
+    "pdfplatz.js",
+    "dndbogen.js",
+    "spielleitung.js",
+    "spieler.html",
+    "spieler.js",
+    "spieler-vorlage.cjs"
   ],
   "win": {
     "target": [

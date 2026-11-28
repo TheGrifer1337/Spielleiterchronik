@@ -13,6 +13,7 @@ const labelSkill=n=>n.replaceAll('_',' ');
 const message=(value)=>{$('status').textContent=value;};
 const safe=fn=>async(...args)=>{try{return await fn(...args);}catch(e){message(e.message.replace(/^Error invoking remote method '[^']+': Error: /,''));}};
 function saveSoon(){
+  if(typeof sendPlayer==='function')sendPlayer();
   clearTimeout(saveTimer);
   saveTimer=setTimeout(safe(()=>chronik.save(state)),140);
 }
@@ -47,8 +48,9 @@ $('dialogform').onsubmit=e=>{e.preventDefault();formAction();$('dialog').close()
 function setTab(name){
   tab=name;
   for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-current',String(b.dataset.tab===name));
-  for(const id of ['karte','bogen','log'])$(id).hidden=id!==name;
+  for(const id of ['leitung','karte','bogen','log'])$(id).hidden=id!==name;
   if(name==='karte')renderMap();
+  if(name==='leitung')renderGm();
   if(name==='bogen')renderSheet();
   if(name==='log')renderLog();
 }
@@ -67,7 +69,7 @@ function render(){
     $('system').textContent='Offline';
     $('kontext').textContent='Kampagnen verwalten';
     $('titel').textContent='Beginne dein Abenteuer';
-    for(const id of ['karte','bogen','log']){$(id).replaceChildren();$(id).hidden=id!=='karte';}
+    for(const id of ['leitung','karte','bogen','log']){$(id).replaceChildren();$(id).hidden=id!=='karte';}
     $('karte').append(button('Erste Kampagne erstellen',newCampaign,'primary'));
     return;
   }
@@ -81,6 +83,7 @@ function render(){
     $('besetzung').append(b);
   }
   setTab(tab);
+  sendPlayer();
 }
 function newCampaign(){
   const data={name:'',system:'dnd'};
@@ -137,28 +140,60 @@ function renderMap(){
   const bar=text('div',undefined,'bar');root.append(bar);
   bar.append(button('＋ Karte',addMap,'primary'));
   if(!m){empty(root,'Lege eine Karte an und füge ein Kartenbild oder Figuren hinzu.');return;}
+  m.nebelfelder??=[];
+  let nebelmodus='move';
+  bar.append(button('Spielerfenster',safe(async()=>{playerMode='map';await chronik.playerOpen();await chronik.playerData(publicMap());})));
+  field(bar,'Nebelmodus','move',[['move','Figuren bewegen'],['show','Felder aufdecken'],['hide','Felder verdecken']],v=>nebelmodus=v);
+  bar.append(button('Alles verdecken',()=>{
+    m.nebelAktiv=true;m.nebelfelder=Array.from({length:m.cols*m.rows},(_,i)=>[i%m.cols,Math.floor(i/m.cols)]);position();saveSoon();
+  }),button('Alles aufdecken',()=>{m.nebelAktiv=false;m.nebelfelder=[];position();saveSoon();}));
+
   field(bar,'Karte',m.id,c.maps.map(v=>[v.id,v.name]),v=>{c.map=v;saveSoon();renderMap();});
   const image=text('input');image.type='file';image.accept='image/png,image/jpeg,image/webp';image.hidden=true;
   image.onchange=safe(()=>loadMapImage(image.files[0],m));bar.append(image,button('Kartenbild laden',()=>image.click()));
   field(bar,'Spalten',m.cols,'number',(v,input)=>{if(input.validity.valid){m.cols=v;saveSoon();position();}},{min:2,max:120,step:1,required:true});
   field(bar,'Zeilen',m.rows,'number',(v,input)=>{if(input.validity.valid){m.rows=v;saveSoon();position();}},{min:2,max:120,step:1,required:true});
-  field(bar,'Raster',m.grid,'checkbox',v=>{m.grid=v;saveSoon();position();});
+  field(bar,'Raster',m.grid,'checkbox',v=>{m.grid=v;position();saveSoon();});
   const available=c.actors.filter(a=>!m.tokens.some(t=>t.a===a.id));
   if(available.length){
     let id=available[0].id;
     field(bar,'Figur',id,available.map(a=>[a.id,a.name]),v=>id=v);
-    bar.append(button('Setzen',()=>{m.tokens.push({a:id,x:0,y:0});saveSoon();renderMap();}));
+    bar.append(button('Setzen',()=>{
+      let slot=0;
+      while(slot<m.cols*m.rows&&m.tokens.some(t=>t.x===slot%m.cols&&t.y===Math.floor(slot/m.cols)))slot++;
+      m.tokens.push({a:id,x:slot<m.cols*m.rows?slot%m.cols:0,y:slot<m.cols*m.rows?Math.floor(slot/m.cols):0});
+      saveSoon();renderMap();
+    }));
   }
   const wrap=text('div',undefined,'board-wrap'),area=text('div',undefined,'board');
   area.style.setProperty('--ratio',String(m.ratio));
   if(m.image){const img=text('img');img.src=m.image;img.alt='';area.append(img);}
   const raster=text('div',undefined,'grid');
-  area.append(raster);wrap.append(area);root.append(wrap);
-  root.append(text('p','Figur ziehen oder mit den Pfeiltasten bewegen. Entf entfernt die markierte Figur von dieser Karte.','note'));
+  const fog=text('canvas',undefined,'map-fog gm-fog');
+  area.append(raster,fog);wrap.append(area);root.append(wrap);
+  let zuletzt='';
+  function streichen(e){
+    if(nebelmodus==='move')return;
+    const r=area.getBoundingClientRect();
+    const x=Math.floor((e.clientX-r.left)*m.cols/r.width),y=Math.floor((e.clientY-r.top)*m.rows/r.height);
+    if(x<0||y<0||x>=m.cols||y>=m.rows||zuletzt===x+','+y)return;
+    zuletzt=x+','+y;
+    const i=m.nebelfelder.findIndex(([a,b])=>a===x&&b===y);
+    if(nebelmodus==='hide'&&i<0)m.nebelfelder.push([x,y]);
+    if(nebelmodus==='show'&&i>=0)m.nebelfelder.splice(i,1);
+    m.nebelAktiv=true;position();saveSoon();
+  }
+  area.onpointerdown=e=>{if(nebelmodus!=='move'&&e.button===0){zuletzt='';area.setPointerCapture(e.pointerId);streichen(e);}};
+  area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))streichen(e);};
+
+  root.append(text('p','Figur ziehen oder mit den Pfeiltasten bewegen. Entf entfernt die Figur. Rechtsklick blendet sie im Spielerfenster ein oder aus.','note'));
   const figures=[];
   function position(){
     area.style.setProperty('--cols',m.cols);area.style.setProperty('--rows',m.rows);
     raster.hidden=!m.grid;
+    fog.width=m.cols;fog.height=m.rows;
+    const context=fog.getContext('2d');context.fillStyle='#17141d';
+    if(m.nebelAktiv)for(const [x,y] of m.nebelfelder)context.fillRect(x,y,1,1);
     for(const [t,e] of figures){
       t.x=Math.max(0,Math.min(m.cols-1,t.x));t.y=Math.max(0,Math.min(m.rows-1,t.y));
       e.style.left=((t.x+.5)*100/m.cols)+'%';
@@ -169,7 +204,7 @@ function renderMap(){
     const a=c.actors.find(v=>v.id===t.a);if(!a)continue;
     const token=button(a.name.slice(0,2).toUpperCase(),()=>{},'token'+(a.nsc?' nsc':''));
     token.setAttribute('aria-label',a.name);token.title=a.name+(a.nsc?' · NSC':'');token.style.setProperty('--token',a.farbe);
-    token.onpointerdown=e=>{if(e.button!==0)return;token.setPointerCapture(e.pointerId);};
+    token.onpointerdown=e=>{if(e.button!==0||nebelmodus!=='move')return;token.setPointerCapture(e.pointerId);};
     token.onpointermove=e=>{
       if(!token.hasPointerCapture(e.pointerId))return;
       const {left,top,width,height}=area.getBoundingClientRect();
@@ -177,6 +212,8 @@ function renderMap(){
       position();
     };
     token.onpointerup=token.onpointercancel=()=>saveSoon();
+    token.oncontextmenu=e=>{e.preventDefault();t.hidden=!t.hidden;token.classList.toggle('token-hidden',t.hidden);saveSoon();};
+    token.classList.toggle('token-hidden',Boolean(t.hidden));
     token.onkeydown=e=>{
       const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
       if(d){e.preventDefault();t.x+=d[0];t.y+=d[1];position();saveSoon();}
@@ -194,22 +231,26 @@ function modifiers(a,s,n){
   if(s.kind==='fate'||campaign().system==='frei')return Number(a.skills[n]??0);
   const raw=Number(a.attrs[st]??0);
   const basis=s.kind==='pf'?raw:Math.floor((raw-10)/2);
-  return basis+Number(a.skills[n]??0);
+  const geuebt=s===systeme.dnd ? Number(dndDaten(a).geuebt[n]||0)*dndUebung(a.level) : 0;
+  return basis+geuebt+Number(a.skills[n]??0);
 }
 function skillNames(a,s){return [...new Set([...Object.keys(s.skills),...a.custom])];}
 
 let pdf;
 function renderSheet(){
   const root=$('bogen'),a=actor(),s=system(),c=campaign();
+  const istDnd=s===systeme.dnd;
+  let vorschau, vorschauTimer;
+  const direkt=()=>{clearTimeout(vorschauTimer);vorschauTimer=setTimeout(()=>vorschau?.(),180);};
   root.replaceChildren();pdf=null;
   if(!a){empty(root,'Wähle links eine Figur oder erstelle eine neue.');return;}
   const head=text('div',undefined,'sheet-head');
   const exports=text('div',undefined,'row');
   head.append(text('h2',a.name+' · '+(a.nsc?'NSC':'Spielerfigur')),exports);
   root.append(head);
-  exports.append(button('PDF exportieren',safe(()=>doExport(false,false)), 'primary'),button('E-Mail-Entwurf mit PDF',safe(()=>doExport(true,false))));
+  exports.append(button('PDF exportieren',safe(()=>doExport(false,istDnd?'dnd':false)), 'primary'),button('E-Mail-Entwurf mit PDF',safe(()=>doExport(true,istDnd?'dnd':false))));
   const official=card(root,'Original-Charakterbogen');
-  official.append(text('p','Öffne die zum System passende Originalvorlage. Änderungen am Originalbogen sind getrennt von den Werten für Würfelproben.','note'));
+  official.append(text('p','Öffne die zum System passende Originalvorlage. Bei D&D werden die Werte der Figur automatisch eingetragen.','note'));
   const actions=text('div',undefined,'row');
   const fill=text('div');
   official.append(actions,fill);
@@ -221,7 +262,7 @@ function renderSheet(){
   actions.append(button('Eigenes PDF importieren',()=>openOriginal(null)));
   const base=fields(card(root,'Figurendaten'));
   const actorField=(parent,title,key,kind,props)=>field(parent,title,a[key],kind,(v,input)=>{
-    if(input.validity.valid){a[key]=v;if(key==='name'){head.querySelector('h2').textContent=v||'Figur';const active=$('besetzung').querySelector('[aria-current=true]');if(active)active.textContent=(a.nsc?'◇ ':'◆ ')+v;}saveSoon();}
+    if(input.validity.valid){a[key]=v;direkt();if(key==='level')showSkills();if(key==='name'){head.querySelector('h2').textContent=v||'Figur';const active=$('besetzung').querySelector('[aria-current=true]');if(active)active.textContent=(a.nsc?'◇ ':'◆ ')+v;}saveSoon();}
   },props);
   const n=(parent,title,key,min=-100,max=999)=>actorField(parent,title,key,'number',{min,max,step:1,required:true});
   actorField(base,'Charaktername','name','text',{maxLength:80,required:true});
@@ -234,13 +275,27 @@ function renderSheet(){
   n(base,'Trefferpunkte','hp',0);
   n(base,'Max. Trefferpunkte','hpmax',0);
   actorField(base,'Tokenfarbe','farbe','color');
+  if(istDnd){
+    const d=dndDaten(a);
+    const dat=fields(card(root,'D&D · Werte für den Originalbogen'));
+    for(const [key,label,type] of [['herkunft','Hintergrund (Name)','text'],['unterklasse','Unterklasse','text'],
+      ['ep','Erfahrungspunkte','number'],['temp','Temporäre TP','number'],['initiative','Initiative (leer = GE-Mod.)','number'],
+      ['speed','Bewegungsrate','number'],['groesse','Größe','text'],['sprache','Sprachen','text'],
+      ['ausruestung','Ausrüstung','textarea'],['merkmale','Klassenmerkmale','textarea']]){
+      field(dat,label,d[key],type,(v,input)=>{if(input.validity.valid){d[key]=type==='number'&&!Number.isFinite(v)?null:v;saveSoon();direkt();}},
+        type==='number'?{min:key==='initiative'?-20:0,max:1000000,step:1}:{maxLength:type==='textarea'?5000:150});
+    }
+    field(dat,'Attribut zum Zauberwirken',d.zauberattr,[['','Keins'],...attribute.map((n,i)=>[String(i),n])],v=>{d.zauberattr=v;saveSoon();direkt();});
+    const saves=fields(card(root,'Geübte Rettungswürfe'));
+    attribute.forEach((label,i)=>field(saves,label,d.retter[i],'checkbox',v=>{d.retter[i]=v;saveSoon();direkt();}));
+  }
   const details=fields(card(root,'Hintergrund und Ausrüstung'));
   actorField(details,'Hintergrund / Aspekte','background','textarea',{maxLength:10000});
   actorField(details,'Ausrüstung, Zauber und Notizen','notizen','textarea',{maxLength:18000});
   if(s.attrs.length){
     const attrs=fields(card(root,'Attribute'));
     s.attrs.forEach((name,i)=>field(attrs,s.kind==='pf'?name+' (Mod.)':name,a.attrs[i],'number',(v,input)=>{
-      if(input.validity.valid){a.attrs[i]=v;saveSoon();showSkills();}
+      if(input.validity.valid){a.attrs[i]=v;saveSoon();showSkills();direkt();}
     },{min:s.kind==='pf'?-10:0,max:s.kind==='pf'?20:100,required:true,step:1}));
   }
   const block=card(root,'Fertigkeiten');
@@ -256,7 +311,7 @@ function renderSheet(){
       const n=name.trim();if(n&&!skillNames(a,s).includes(n)){a.custom.push(n);saveSoon();renderSheet();}
     });
   }));
-  const help=s.kind==='coc'?'Der Prozentwert ist das Ziel.':s.kind==='pf'?'Bonusfeld für Stufe, Rang, Gegenstände und situative Modifikatoren.':c.system==='dnd'?'Bonusfeld für Übungsbonus, Expertise und weitere Zuschläge.':'Der Wert wird zum Wurf addiert.';
+  const help=s.kind==='coc'?'Der Prozentwert ist das Ziel.':s.kind==='pf'?'Bonusfeld für Stufe, Rang, Gegenstände und situative Modifikatoren.':c.system==='dnd'?'Wähle Geübt oder Expertise. Zusätzliche Boni trägst du im Zahlenfeld ein.':'Der Wert wird zum Wurf addiert.';
   block.append(text('p',help,'note'));
   const grid=text('div',undefined,'skills');block.append(grid);
   function showSkills(){
@@ -268,8 +323,14 @@ function renderSheet(){
       refresh();row.append(b);
       const input=text('input');input.type='number';input.min=s.kind==='coc'?0:-100;input.max=100;input.step=1;input.required=true;
       input.value=a.skills[name]??(s.kind==='coc'?s.skills[name]??0:0);input.setAttribute('aria-label',(s.kind==='coc'?'Prozentwert ':'Zusatzbonus ')+labelSkill(name));
-      input.oninput=()=>{if(input.validity.valid){a.skills[name]=input.valueAsNumber;refresh();saveSoon();}};
-      row.append(input);grid.append(row);
+      input.oninput=()=>{if(input.validity.valid){a.skills[name]=input.valueAsNumber;refresh();saveSoon();direkt();}};
+      row.append(input);
+      if(istDnd && !a.custom.includes(name)){
+        const d=dndDaten(a);
+        const choice=field(row,'',String(d.geuebt[name]||0),[['0','Ungeübt'],['1','Geübt'],['2','Expertise']],v=>{d.geuebt[name]=Number(v);refresh();saveSoon();direkt();});
+        choice.setAttribute('aria-label','Übung in '+labelSkill(name));
+      }
+      grid.append(row);
     }
   }
   showSkills();
@@ -281,9 +342,11 @@ function renderSheet(){
       a.official??={};
       const values=key?(a.official[key]??={fields:{},placements:[]}):{fields:{},placements:[]};
       const changed=()=>{if(key)saveSoon();};
-      pdf={selected:info,values};
+      vorschau=null;
+      pdf={selected:info,values,key};
       fill.replaceChildren(text('h3',info.name));
-      if(info.staticPdf)await statischesBlatt(fill,info.staticPdf,values.placements,changed);
+      if(info.staticPdf)vorschau=await statischesBlatt(fill,info.staticPdf,values.placements,changed,
+        key==='dnd'||key==='dnd2024'?()=>automatischeWerte():undefined);
       const f=fields(fill);
       const defaults=key==='fate'?{Name:a.name,'Aspect 1':a.klass,'Aspect 2':a.secondary}:
         key==='coc'?{investigator_name:a.name,investigator_occupation:a.klass,investigator_birthplace:a.secondary,investigator_age:a.level,attribute_hit_point_max:a.hpmax,attribute_hit_point_current:a.hp}:{};
@@ -298,9 +361,18 @@ function renderSheet(){
     for(const b of actions.querySelectorAll('button'))b.disabled=false;
   }
 
-  async function doExport(asMail,isOfficial){
-    fillPrint(a,c,s);
-    const payload={name:a.name,to:a.email,values:isOfficial?pdf.values:null};
+  const automatischeWerte=()=>dndPlacements(a,n=>modifiers(a,s,n));
+  async function doExport(asMail,quelle){
+    let values=null;
+    if(quelle==='dnd'){
+      const manuell=a.official?.dnd;
+      values={template:'dnd',placements:[...automatischeWerte(),...(manuell?.placements||[])]};
+    }else if(quelle===true){
+      const auto=pdf.key==='dnd'||pdf.key==='dnd2024'?automatischeWerte():[];
+      values={...pdf.values,template:pdf.key,placements:[...auto,...pdf.values.placements]};
+    }
+    if(!values)fillPrint(a,c,s);
+    const payload={name:a.name,to:a.email,values};
     const ok=await (asMail?chronik.mail(payload):chronik.pdf(payload));
     if(ok)message(asMail?'E-Mail-Entwurf gespeichert. Öffne die EML in deiner Mail-App.':'PDF gespeichert.');
   }

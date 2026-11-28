@@ -1,5 +1,7 @@
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('chronik',{
+  playerOpen:()=>ipcRenderer.invoke('player:open'),
+  playerData:data=>ipcRenderer.invoke('player:publish',data),
   version:()=>ipcRenderer.invoke('app:version'),
   onUpdate:callback=>ipcRenderer.on('update:status',(_event,s)=>callback(s)),
   applyUpdate:data=>ipcRenderer.invoke('update:apply',data),

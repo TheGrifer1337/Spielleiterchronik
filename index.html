@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'"><title>Rollenspiel by Maximilian</title><link rel="stylesheet" href="style.css"><script defer src="regeln.js"></script><script defer src="wuerfel.js"></script><script defer src="pdfplatz.js"></script><script defer src="app.js"></script></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'"><title>Rollenspiel by Maximilian</title><link rel="stylesheet" href="style.css"><script defer src="regeln.js"></script><script defer src="wuerfel.js"></script><script defer src="pdfplatz.js"></script><script defer src="dndbogen.js"></script><script defer src="spielleitung.js"></script><script defer src="app.js"></script></head>
 <body>
 <header><strong>✦ &nbsp; Rollenspiel by Maximilian</strong><span id="system" class="badge"></span><span id="status" role="status"></span><span id="version" class="badge"></span></header>
 <div class="desk">
@@ -7,8 +7,8 @@
 <hr><h2>Besetzung</h2><div id="besetzung"></div><button id="figur">＋ Figur</button></aside>
 <main>
 <div class="pagehead"><div><p id="kontext"></p><h1 id="titel"></h1></div><button id="settings">Kampagnendetails</button></div>
-<nav id="tabs" aria-label="Arbeitsbereich"><button data-tab="karte">Karten</button><button data-tab="bogen">Charakterbogen</button><button data-tab="log">Würfelprotokoll</button></nav>
-<section id="karte"></section><section id="bogen" hidden></section><section id="log" hidden></section>
+<nav id="tabs" aria-label="Arbeitsbereich"><button data-tab="leitung">Spielleitung</button><button data-tab="karte">Karten</button><button data-tab="bogen">Charakterbogen</button><button data-tab="log">Würfelprotokoll</button></nav>
+<section id="leitung" hidden></section><section id="karte"></section><section id="bogen" hidden></section><section id="log" hidden></section>
 </main>
 </div>
 <dialog id="dialog"><form id="dialogform"><h2 id="dialogtitel"></h2><div id="dialogfelder"></div><div class="row"><button type="button" id="abbrechen">Abbrechen</button><button class="primary">Speichern</button></div></form></dialog>

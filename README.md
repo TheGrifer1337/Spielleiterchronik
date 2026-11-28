@@ -34,3 +34,9 @@ Die .exe erscheint unter `dist-rollenspiel`. Die Anwendung benötigt während de
 Ab 1.1 prüft die installierte App beim Start und stündlich auf GitHub. Ein neues Release wird heruntergeladen und nach einer kurzen Bedienpause installiert. Die App startet anschließend neu. Spielstände bleiben gespeichert. Version 1.0 benötigt einmal das neue Setup.
 
 Releases verwenden SemVer: 1.1.0 bis 1.9.0, danach 2.0.0. Die App zeigt bei Patchstand 0 nur Major und Minor an. Zu jedem öffentlichen Windows-Release gehören Setup, Blockmap und die beim selben Build erzeugte latest.yml.
+
+## Spielleitung in 1.2
+
+- In D&D-Kampagnen setzt der PDF-Export die Figurendaten im offiziellen Bogen ein. Der reguläre Export verwendet das deutsche Original. Über den Vorlagenbereich lässt sich auch die englische 2024-Vorlage öffnen und exportieren. Setze Übung und Expertise in den Fertigkeiten sowie Übung in den Rettungswürfen. Die App nutzt für den Bogen und die Proben dieselben Fertigkeitswerte.
+- Im Sitzungsbuch stehen Sitzungen, Quests, Orte, NSC-Einträge und Handouts. Für Begegnungen kannst du mehrere Instanzen einer Figur hinzufügen und Initiative, Trefferpunkte, Zustände und Runden verfolgen.
+- Im Kartenbereich lässt sich eine separate Spieleransicht öffnen. Nutze die Nebelwerkzeuge zum Verdecken und Aufdecken und den Rechtsklick zum Verbergen einzelner Figuren. Das Spielerfenster kann auf einen zweiten Bildschirm gezogen oder über Bildschirmfreigabe geteilt werden.

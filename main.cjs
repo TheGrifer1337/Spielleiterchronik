@@ -4,7 +4,7 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {autoUpdater}=require('electron-updater');
 protocol.registerSchemesAsPrivileged([{scheme:'chronik',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
-const {PDFDocument,PDFTextField,PDFCheckBox,PDFDropdown,PDFOptionList,PDFRadioGroup}=require('pdf-lib');
+const {PDFDocument,StandardFonts,PDFTextField,PDFCheckBox,PDFDropdown,PDFOptionList,PDFRadioGroup}=require('pdf-lib');
 
 app.setPath('userData',path.join(app.getPath('appData'),'spielleiterchronik'));
 
@@ -39,8 +39,9 @@ async function appPdf(){
   return preview;
 }
 async function filledPdf(values){
-  if(!pdfSource)throw Error('Öffne zuerst eine PDF-Vorlage.');
-  const document=await PDFDocument.load(pdfSource);
+  const source=values?.template?await templateBytes(values.template):pdfSource;
+  if(!source)throw Error('Öffne zuerst eine PDF-Vorlage.');
+  const document=await PDFDocument.load(source);
   const form=document.getForm();
   for(const f of form.getFields()){
     const v=Object.hasOwn(values?.fields||{},f.getName())?values.fields[f.getName()]:undefined;
@@ -52,12 +53,18 @@ async function filledPdf(values){
     }
   }
   const placements=values?.placements;
-  if(Array.isArray(placements))for(const {page,x,y,text,size} of placements.slice(0,400)){
+  const font=Array.isArray(placements)&&placements.length?await document.embedFont(StandardFonts.Helvetica):null;
+  if(font)for(const {page,x,y,text,size,width:limit,center} of placements.slice(0,500)){
     if(!Number.isInteger(page)||page<0||page>=document.getPageCount()||![x,y,size].every(Number.isFinite)||typeof text!=='string')continue;
     const p=document.getPage(page);
     const {x:cx,y:cy,width,height}=p.getCropBox();
     if(x<cx||y<cy||x>cx+width||y>cy+height)continue;
-    p.drawText(text.trim().slice(0,160),{x,y,size:Math.max(5,Math.min(24,size))});
+    const clean=[...text.trim().slice(0,160)].map(letter=>{
+      try{font.encodeText(letter);return letter;}catch{return '?';}
+    }).join('');
+    let pts=Math.max(5,Math.min(24,size));
+    if(Number.isFinite(limit)&&limit>0)pts=Math.min(pts,limit/(font.widthOfTextAtSize(clean,1)||1));
+    p.drawText(clean,{x:center?x-font.widthOfTextAtSize(clean,pts)/2:x,y,size:pts,font});
   }
   return Buffer.from(await document.save());
 }
@@ -74,6 +81,19 @@ function draft(to,name,pdf){
     'Content-Transfer-Encoding: base64','',pdf.toString('base64').match(/.{1,76}/g).join('\r\n'),'--'+boundary+'--',''].join('\r\n');
 }
 
+let playerWindow;
+ipcMain.handle('player:open',async event=>{
+  if(event.sender!==win.webContents)return;
+  if(playerWindow&&!playerWindow.isDestroyed()){playerWindow.show();return;}
+  playerWindow=new BrowserWindow({width:1150,height:820,backgroundColor:'#14141e',autoHideMenuBar:true,
+    webPreferences:{preload:path.join(__dirname,'spieler-vorlage.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  playerWindow.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  playerWindow.webContents.on('will-navigate',e=>e.preventDefault());
+  await playerWindow.loadURL('chronik://app/spieler.html');
+});
+ipcMain.handle('player:publish',(event,data)=>{
+  if(event.sender===win.webContents&&playerWindow&&!playerWindow.isDestroyed())playerWindow.webContents.send('player:data',data);
+});
 ipcMain.handle('app:version',()=>app.getVersion().replace(/\.0$/,''));
 ipcMain.handle('state:load',async()=>{
   try{return JSON.parse(await fs.readFile(statePath(),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return null;}
@@ -104,12 +124,12 @@ ipcMain.handle('sheet:pick',async()=>{
   if((await fs.stat(file)).size>maxPdf)throw Error('Die PDF-Datei darf maximal 20 MB groß sein.');
   return describePdf(await fs.readFile(file),path.basename(file));
 });
-ipcMain.handle('sheet:template',async(_e,key)=>{
-  if(!Object.hasOwn(templates,key))return null;
-  const [name,url]=templates[key];
+async function templateBytes(key){
+  if(!Object.hasOwn(templates,key))throw Error('Unbekannte Verlagsvorlage.');
+  const [,url]=templates[key];
   const folder=path.join(app.getPath('userData'),'vorlagen');
   const cache=path.join(folder,key+'.pdf');
-  try{return await describePdf(await fs.readFile(cache),name);}catch(e){if(e.code!=='ENOENT')throw e;}
+  try{return await fs.readFile(cache);}catch(e){if(e.code!=='ENOENT')throw e;}
   const response=await net.fetch(url,{signal:AbortSignal.timeout(25000)});
   if(!response.ok||Number(response.headers.get('content-length'))>maxPdf)throw Error('Die Verlagsvorlage konnte nicht geladen werden.');
   const chunks=[];let length=0;
@@ -119,11 +139,12 @@ ipcMain.handle('sheet:template',async(_e,key)=>{
     chunks.push(part);
   }
   const bytes=Buffer.concat(chunks,length);
-  const info=await describePdf(bytes,name);
+  if(bytes.subarray(0,5).toString()!=='%PDF-')throw Error('Datei ist kein PDF.');
   await fs.mkdir(folder,{recursive:true});
   await fs.writeFile(cache,bytes);
-  return info;
-});
+  return bytes;
+}
+ipcMain.handle('sheet:template',async(_e,key)=>describePdf(await templateBytes(key),templates[key][0]));
 ipcMain.handle('sheet:export',async(_e,{name,values})=>saveFile(name,'pdf',values ? await filledPdf(values) : await appPdf()));
 ipcMain.handle('sheet:mail',async(_e,{name,to,values})=>saveFile(name+'-E-Mail','eml',draft(to,name,values ? await filledPdf(values) : await appPdf())));
 
@@ -153,7 +174,7 @@ function autoUpdates(){
 }
 
 app.whenReady().then(()=>{
-  const local=new Set(['index.html','style.css','app.js','regeln.js','wuerfel.js','pdfplatz.js']);
+  const local=new Set(['index.html','style.css','app.js','regeln.js','wuerfel.js','pdfplatz.js','dndbogen.js','spielleitung.js','spieler.html','spieler.js']);
   protocol.handle('chronik',request=>{
     const url=new URL(request.url);
     if(url.hostname!=='app'||request.method!=='GET')return new Response(null,{status:404});
@@ -165,6 +186,7 @@ app.whenReady().then(()=>{
   });
   win=new BrowserWindow({width:1440,height:960,minWidth:830,minHeight:650,backgroundColor:'#151522',autoHideMenuBar:true,
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  win.on('closed',()=>{if(playerWindow&&!playerWindow.isDestroyed())playerWindow.close();});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',event=>event.preventDefault());
   win.loadURL('chronik://app/index.html').then(autoUpdates);
