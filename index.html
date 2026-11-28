@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'"><title>Spielleiterchronik</title><link rel="stylesheet" href="style.css"><script defer src="regeln.js"></script><script defer src="wuerfel.js"></script><script defer src="app.js"></script></head>
+<body>
+<header><strong>✦ &nbsp; Spielleiterchronik</strong><span id="system" class="badge"></span><span id="status" role="status"></span></header>
+<div class="desk">
+<aside><h2>Kampagnen</h2><div id="kampagnen"></div><button id="neue">＋ Kampagne</button>
+<hr><h2>Besetzung</h2><div id="besetzung"></div><button id="figur">＋ Figur</button></aside>
+<main>
+<div class="pagehead"><div><p id="kontext"></p><h1 id="titel"></h1></div><button id="settings">Kampagnendetails</button></div>
+<nav id="tabs" aria-label="Arbeitsbereich"><button data-tab="karte">Karten</button><button data-tab="bogen">Charakterbogen</button><button data-tab="log">Würfelprotokoll</button></nav>
+<section id="karte"></section><section id="bogen" hidden></section><section id="log" hidden></section>
+</main>
+</div>
+<dialog id="dialog"><form id="dialogform"><h2 id="dialogtitel"></h2><div id="dialogfelder"></div><div class="row"><button type="button" id="abbrechen">Abbrechen</button><button class="primary">Speichern</button></div></form></dialog>
+<dialog id="wurf"><div class="dicepanel"><h2 id="wurftitel"></h2><canvas id="dice" width="600" height="300" aria-label="Animierte dreidimensionale Würfel"></canvas><p id="ergebnis" role="status"></p><button id="wurfzu">Schließen</button></div></dialog>
+<article id="export"></article>
+</body></html>

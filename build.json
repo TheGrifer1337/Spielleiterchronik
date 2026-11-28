@@ -1,0 +1,8 @@
+{
+  "appId": "de.spielleiterchronik.desktop",
+  "productName": "Spielleiterchronik",
+  "artifactName": "Spielleiterchronik-Setup-${version}-${arch}.${ext}",
+  "files": ["index.html","style.css","app.js","regeln.js","wuerfel.js","main.cjs","preload.cjs","package.json"],
+  "win": {"target": [{"target":"nsis","arch":["x64"]}]},
+  "nsis": {"oneClick":false,"perMachine":true,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true,"deleteAppDataOnUninstall":false}
+}
