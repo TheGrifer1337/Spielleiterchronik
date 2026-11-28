@@ -1,11 +1,22 @@
 {
-  "name":"spielleiterchronik",
-  "version":"1.0.0",
-  "private":true,
-  "description":"Offline-Schreibtisch für Pen-and-Paper-Spielleitungen",
-  "author":"Maximilian",
-  "main":"main.cjs",
-  "scripts":{"start":"electron .","build":"electron-builder --config build.json --win --x64 --publish never"},
-  "devDependencies":{"electron":"45.5.0","electron-builder":"26.18.0"},
-  "dependencies":{"pdf-lib":"1.17.1"}
+  "name": "spielleiterchronik",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Offline-Schreibtisch f\u00fcr Pen-and-Paper-Spielleitungen",
+  "author": "Maximilian",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --config build.json --win --x64 --publish never",
+    "version:next": "node next-version.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1",
+    "electron-updater": "6.8.11",
+    "pdfjs-dist": "6.5.438"
+  }
 }

@@ -208,7 +208,17 @@ function renderSheet(){
   head.append(text('h2',a.name+' · '+(a.nsc?'NSC':'Spielerfigur')),exports);
   root.append(head);
   exports.append(button('PDF exportieren',safe(()=>doExport(false,false)), 'primary'),button('E-Mail-Entwurf mit PDF',safe(()=>doExport(true,false))));
-  if(s.official)exports.append(button('Offizielle Vorlage öffnen',safe(()=>chronik.official(c.system))));
+  const official=card(root,'Original-Charakterbogen');
+  official.append(text('p','Öffne die zum System passende Originalvorlage. Änderungen am Originalbogen sind getrennt von den Werten für Würfelproben.','note'));
+  const actions=text('div',undefined,'row');
+  const fill=text('div');
+  official.append(actions,fill);
+  if(s.official){
+    actions.append(button(c.system==='dnd'?'D&D-5e-Original (Deutsch) bearbeiten':'Originalbogen bearbeiten',()=>openOriginal(c.system),'primary'));
+    if(c.system==='dnd')actions.append(button('D&D 2024 (Englisch)',()=>openOriginal('dnd2024')));
+    actions.append(button('Verlagsseite',safe(()=>chronik.official(c.system))));
+  }
+  actions.append(button('Eigenes PDF importieren',()=>openOriginal(null)));
   const base=fields(card(root,'Figurendaten'));
   const actorField=(parent,title,key,kind,props)=>field(parent,title,a[key],kind,(v,input)=>{
     if(input.validity.valid){a[key]=v;if(key==='name'){head.querySelector('h2').textContent=v||'Figur';const active=$('besetzung').querySelector('[aria-current=true]');if(active)active.textContent=(a.nsc?'◇ ':'◆ ')+v;}saveSoon();}
@@ -263,20 +273,30 @@ function renderSheet(){
     }
   }
   showSkills();
-  const official=card(root,'Ausfüllbare PDF-Vorlage');
-  official.append(text('p','Importiere eine ausfüllbare PDF-Vorlage. Die Formularfelder lassen sich hier eingeben und als PDF exportieren.','note'));
-  const fill=text('div');
-  official.append(button('PDF-Vorlage importieren',safe(async()=>{
-    const selected=await chronik.pick();if(!selected)return;
-    const values={};pdf={selected,values};
-    fill.replaceChildren(text('h3',selected.name));
-    const f=fields(fill);
-    for(const spec of selected.fields){
-      const type=spec.type==='select'?[['','—'],...spec.options.map(x=>[x,x])]:spec.type;
-      field(f,spec.name,spec.value,type,v=>values[spec.name]=v);
-    }
-    fill.append(button('Vorlage als PDF exportieren',safe(()=>doExport(false,true))),button('E-Mail-Entwurf mit Vorlage',safe(()=>doExport(true,true))));
-  })),fill);
+  async function openOriginal(key){
+    for(const b of actions.querySelectorAll('button'))b.disabled=true;
+    await safe(async()=>{
+      const info=await (key?chronik.template(key):chronik.pick());
+      if(!info||actor()!==a||!fill.isConnected)return;
+      a.official??={};
+      const values=key?(a.official[key]??={fields:{},placements:[]}):{fields:{},placements:[]};
+      const changed=()=>{if(key)saveSoon();};
+      pdf={selected:info,values};
+      fill.replaceChildren(text('h3',info.name));
+      if(info.staticPdf)await statischesBlatt(fill,info.staticPdf,values.placements,changed);
+      const f=fields(fill);
+      const defaults=key==='fate'?{Name:a.name,'Aspect 1':a.klass,'Aspect 2':a.secondary}:
+        key==='coc'?{investigator_name:a.name,investigator_occupation:a.klass,investigator_birthplace:a.secondary,investigator_age:a.level,attribute_hit_point_max:a.hpmax,attribute_hit_point_current:a.hp}:{};
+      for(const spec of info.fields){
+        const type=spec.type==='select'?[['','—'],...spec.options.map(x=>[x,x])]:spec.type;
+        if(!Object.hasOwn(values.fields,spec.name)&&Object.hasOwn(defaults,spec.name))values.fields[spec.name]=defaults[spec.name];
+        field(f,spec.name,values.fields[spec.name]??spec.value,type,v=>{Object.defineProperty(values.fields,spec.name,{value:v,writable:true,enumerable:true,configurable:true});changed();});
+      }
+      changed();
+      fill.append(button('Original als PDF exportieren',safe(()=>doExport(false,true))),button('E-Mail-Entwurf mit Original',safe(()=>doExport(true,true))));
+    })();
+    for(const b of actions.querySelectorAll('button'))b.disabled=false;
+  }
 
   async function doExport(asMail,isOfficial){
     fillPrint(a,c,s);
@@ -320,3 +340,22 @@ function renderLog(){
   }
 }
 safe(async()=>{state=await chronik.load()||{campaigns:[],active:null};render();})();
+
+let updateTimer;
+let naechsterVersuch=0;
+chronik.onUpdate(status=>{
+  if(status!=='ready')return;
+  message('Update geladen · startet automatisch, wenn du kurz pausierst.');
+  naechsterVersuch=Date.now()+15000;
+  clearInterval(updateTimer);
+  updateTimer=setInterval(async()=>{
+    if(!state||Date.now()<naechsterVersuch||document.querySelector('dialog[open]'))return;
+    clearInterval(updateTimer);
+    message('Update wird installiert …');
+    await safe(()=>chronik.applyUpdate(state))();
+  },1000);
+});
+for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,()=>{
+  if(naechsterVersuch)naechsterVersuch=Date.now()+15000;
+});
+safe(async()=>{$('version').textContent='v'+await chronik.version();})();

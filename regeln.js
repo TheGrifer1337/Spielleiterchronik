@@ -8,7 +8,7 @@ const systeme={
     skills:{Akrobatik:1,Arkanes:3,Athletik:0,Darbietung:5,Diplomatie:5,Diebeskunst:1,Einschüchtern:5,Gesellschaft:3,Handwerkskunst:3,Heilkunde:4,Heimlichkeit:1,Kunde:3,Natur:4,Okkultismus:3,Religion:4,Täuschung:5,Überlebenskunst:4,Wahrnehmung:4},official:true},
   coc:{name:'Call of Cthulhu 7',accent:'#8fc0ad',attrs:['Stärke','Konstitution','Größe','Geschicklichkeit','Erscheinung','Intelligenz','Macht','Bildung'],dice:100,kind:'coc',klass:'Beruf',secondary:'Herkunft',level:'Alter',defense:'Stabilität',
     skills:{Bibliotheksnutzung:20,Charme:15,Erste_Hilfe:30,Horchen:20,Klettern:20,Mechanische_Reparatur:10,Nahkampf:25,Psychologie:10,Schusswaffen:20,Tarnen:20,Überreden:5,Verborgenes_Erkennen:25},official:true},
-  fate:{name:'Fate Core',accent:'#91c0e8',attrs:[],dice:3,kind:'fate',klass:'Konzept',secondary:'Dilemma',level:'Erholung',defense:'Fate-Punkte',
+  fate:{name:'Fate Core',official:true,accent:'#91c0e8',attrs:[],dice:3,kind:'fate',klass:'Konzept',secondary:'Dilemma',level:'Erholung',defense:'Fate-Punkte',
     skills:{Athletik:0,Charisma:0,Diebeskunst:0,Empathie:0,Fahren:0,Heimlichkeit:0,Kämpfen:0,Kontakte:0,Kraft:0,Ressourcen:0,Schießen:0,Täuschung:0,Wahrnehmung:0,Wille:0,Wissen:0}},
   frei:{name:'Eigenes System',accent:'#c9a7e6',attrs:[],dice:20,kind:'d20',klass:'Rolle',secondary:'Herkunft',level:'Rang',defense:'Abwehr',skills:{Probe:0}}
 };
